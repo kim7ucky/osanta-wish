@@ -112,22 +112,22 @@ function foil(t){
   const w=t.cv.offsetWidth,h=t.cv.offsetHeight,d=Math.min(devicePixelRatio||1,3);
   if(!w)return;
   t.cv.width=Math.round(w*d);t.cv.height=Math.round(h*d);
-  const x=t.cv.getContext('2d');x.scale(d,d);x.imageSmoothingQuality='high';x.drawImage(wrap,0,0,w,h);if(!x.getImageData(t.cv.width>>1,t.cv.height>>1,1,1).data[3]){t.ctx=null;t.el.classList.remove('ready');return retry()}t.ctx=x;t.el.classList.add('ready');
+  const x=t.cv.getContext('2d');x.scale(d,d);x.imageSmoothingQuality='high';x.drawImage(wrap,0,0,w,h);if(!x.getImageData(t.cv.width>>1,t.cv.height>>1,1,1).data[3]){if(tries<10){t.ctx=null;t.el.classList.remove('ready');return retry()}plain(x,w,h)}t.ctx=x;t.el.classList.add('ready');
   /* 그림이 실제로 그려졌을 때만 포장 사진을 캔버스로 바꾼다 */
 }
-const foils=()=>T.forEach(foil);let tries=0,rt=0;function retry(){if(rt||tries>40)return;tries++;rt=setTimeout(()=>{rt=0;cells&&cells.size>9?foils():prep()},150)}
+const foils=()=>T.forEach(foil);let tries=0,rt=0; function plain(x,w,h){ /* 비상용: 그림 없이 빨간 포장을 도형으로 그린다 */ x.clearRect(0,0,w,h);x.fillStyle='#9c0b10';x.fillRect(w*.01,h*.02,w*.98,h*.96);x.fillStyle='#7c0207';x.fillRect(w*.44,h*.02,w*.08,h*.96);x.fillRect(w*.01,h*.42,w*.98,h*.13);x.lineWidth=Math.max(3,w*.008);x.strokeStyle='#111';x.strokeRect(w*.01,h*.02,w*.98,h*.96)}function retry(){if(rt||tries>=10)return;tries++;rt=setTimeout(()=>{rt=0;cells&&cells.size>9?foils():prep()},150)}
 function prep(){ // 그림이 있는 칸만 긁은 비율 계산에 넣는다
   const c=document.createElement('canvas');c.width=GX*4;c.height=GY*4;const x=c.getContext('2d');x.drawImage(wrap,0,0,GX*4,GY*4);
   const a=x.getImageData(0,0,GX*4,GY*4).data;cells=new Set();
   for(let g=0;g<GX*GY;g++){let n=0;for(let k=0;k<16;k++)n+=a[((Math.floor(g/GX)*4+(k>>2))*GX*4+(g%GX)*4+(k&3))*4+3]>128;if(n>8)cells.add(g)}
-  if(cells.size<10)return retry();foils()}
-wrap.onload=()=>(wrap.decode?wrap.decode().catch(()=>{}):Promise.resolve()).then(prep);wrap.src=COVER;
+  if(cells.size<10){if(tries<10)return retry();for(let g=0;g<GX*GY;g++)cells.add(g)}foils()}
+wrap.onload=()=>(wrap.decode?wrap.decode().catch(()=>{}):Promise.resolve()).then(prep);wrap.onerror=()=>{tries=10;cells=new Set();prep()};wrap.src=COVER;
 
 /* 화면 상태 */
 function render(){
   const t=T[cur];
   app.classList.toggle('open',open);
-  T.forEach((k,i)=>{k.el.className='ticket '+(i===cur?'front':i>cur?'back':'gone')+(k.done?' done':'');
+  T.forEach((k,i)=>{k.el.className='ticket '+(i===cur?'front':i>cur?'back':'gone')+(k.done?' done':'')+(k.ctx?' ready':'');
     k.cv.tabIndex=open&&i===cur&&!k.done?0:-1});
   const can=open&&!t.done;
   stage.classList.toggle('scratchable',can);
@@ -142,7 +142,7 @@ function render(){
 function rest(){ // 동전이 쉬는 자리: 쿠폰 아래, 자리가 좁으면 쿠폰 모서리에 걸친다
   if(T[cur].done||down)return;const W=stage.clientWidth,H=stage.clientHeight,w=T[cur].el.offsetWidth,h=T[cur].el.offsetHeight,c=coin.offsetHeight;
   coin.classList.add('rest');place(W/2+w*(open?.22:.02),Math.min(H/2+h*.5+c*1.15,H-c*.25),open?-8:0)}
-function show(v){open=v;down=false;last=null;render();rest();if(v&&!T[cur].ctx&&tries>40)reveal(T[cur])}
+function show(v){open=v;down=false;last=null;render();rest();if(v&&!T[cur].ctx&&tries>=10)reveal(T[cur])}
 function place(x,y,r=0){coin.style.transform=`translate(${x}px,${y}px) rotate(${r}deg)`}
 function reveal(t){if(t.done)return;t.done=true;down=false;burst(t);render()}
 
