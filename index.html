@@ -132,7 +132,7 @@ function render(){
   const can=open&&!t.done;
   stage.classList.toggle('scratchable',can);
   coin.classList.toggle('on',!t.done);
-  title.textContent=open?(t.done?'쿠폰이 나왔어요':'쓱쓱 긁어보세요'):'🎅🏻오산타님 제 소원은요!🎁';
+  title.textContent=open?(t.done?'소원은 바로!':'쓱쓱 긁어보세요'):'🎅🏻오산타님 제 소원은요!🎁';
   hint.textContent=open?(t.done?t.c.text.replace('\n',' '):'')
     :t.done?'쿠폰을 누르면 다시 볼 수 있어요':'아래 쿠폰을 동전으로 긁어보세요';
   let label='',cls='',go=null;
